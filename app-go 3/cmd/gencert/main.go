@@ -13,6 +13,7 @@ import (
 	"math/big"
 	"net"
 	"os"
+	"path/filepath"
 	"time"
 )
 
@@ -23,8 +24,16 @@ func main() {
 		fmt.Println("error:", err)
 		os.Exit(1)
 	}
-	clave, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	serie, _ := rand.Int(rand.Reader, big.NewInt(1<<62))
+	clave, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
+	serie, err := rand.Int(rand.Reader, big.NewInt(1<<62))
+	if err != nil {
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
 	plantilla := x509.Certificate{
 		SerialNumber: serie,
 		Subject:      pkix.Name{CommonName: "sigric-local"},
@@ -40,8 +49,18 @@ func main() {
 		fmt.Println("error:", err)
 		os.Exit(1)
 	}
-	kb, _ := x509.MarshalECPrivateKey(clave)
-	os.WriteFile(*dir+"/cert.pem", pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), 0o644)
-	os.WriteFile(*dir+"/key.pem", pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: kb}), 0o600)
+	kb, err := x509.MarshalECPrivateKey(clave)
+	if err != nil {
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
+	if err := os.WriteFile(filepath.Join(*dir, "cert.pem"), pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), 0o644); err != nil {
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
+	if err := os.WriteFile(filepath.Join(*dir, "key.pem"), pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: kb}), 0o600); err != nil {
+		fmt.Println("error:", err)
+		os.Exit(1)
+	}
 	fmt.Println("Certificado generado en", *dir, "(cert.pem y key.pem). No suba key.pem al repositorio.")
 }

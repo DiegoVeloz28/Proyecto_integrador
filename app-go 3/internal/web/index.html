@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIGRIC — Evidencias de Entrega</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .wrap { max-width: 1020px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; margin-top: 10px; }
+    input, button { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: #0b1220; color: var(--text); font-size: 0.95rem; }
+    button { background: var(--accent); color: #0f172a; font-weight: 600; border: none; cursor: pointer; margin-top: 14px; }
+    button:hover { opacity: 0.92; }
+    button.sec { background: transparent; color: var(--text); border: 1px solid var(--border); width: auto; margin-top: 0; }
+    button.danger { background: var(--err); color: #fff; width: auto; padding: 6px 10px; margin-top: 0; font-size: 0.82rem; }
+    button.mini { background: #334155; color: #fff; width: auto; padding: 6px 10px; margin-top: 0; font-size: 0.82rem; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .badge-ok { background: rgba(34,197,94,0.18); color: #86efac; border: 1px solid rgba(34,197,94,0.4); }
+    .badge-rol { background: rgba(56,189,248,0.18); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.4); }
+    .badge-warn { background: rgba(245,158,11,0.18); color: #fcd34d; border: 1px solid rgba(245,158,11,0.4); }
+    .badge-muted { background: rgba(148,163,184,0.15); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.35); }
+    .msg { padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; display: none; font-size: 0.9rem; }
+    .msg.ok { display: block; background: rgba(34,197,94,0.15); border: 1px solid var(--ok); color: #bbf7d0; }
+    .msg.err { display: block; background: rgba(239,68,68,0.15); border: 1px solid var(--err); color: #fecaca; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+    .item { background: #0b1220; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+    .thumb { height: 185px; background: #162033; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 0.85rem; overflow: hidden; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .item-body { padding: 12px; display: flex; flex-direction: column; gap: 6px; font-size: 0.88rem; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .hidden { display: none !important; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tabs button { margin-top: 0; }
+    .tabs button.inactivo { background: #0b1220; color: var(--muted); border: 1px solid var(--border); }
+    .user-list { display: flex; flex-direction: column; gap: 10px; }
+    .user-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; background: #0b1220; border: 1px solid var(--border); border-radius: 8px; flex-wrap: wrap; }
+    .code-box { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.1rem; letter-spacing: 1px; padding: 10px 14px; background: #0b1220; border: 1px dashed var(--accent); border-radius: 8px; color: #7dd3fc; display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>SIGRIC — Evidencia de Entregas</h1>
+        <div class="sub">API Go + Optimizador web JPG/PNG + Control de acceso</div>
+      </div>
+      <div id="sesionInfo" class="row hidden">
+        <span id="usuarioTxt"></span>
+        <span id="rolBadge" class="badge badge-rol"></span>
+        <button class="sec" onclick="cerrarSesion()">Cerrar sesión</button>
+      </div>
+    </header>
+
+    <div id="aviso" class="msg"></div>
+
+    <!-- Pantalla inicial pública: Apartado de Clientes + Acceso de personal -->
+    <section id="panelPublico">
+      <div class="tabs" style="max-width: 520px; margin: 0 auto 16px;">
+        <button id="tabClientes" onclick="cambiarSeccionPublica('clientes')">Apartado de Clientes</button>
+        <button id="tabPersonal" class="inactivo" onclick="cambiarSeccionPublica('personal')">Acceso de Personal</button>
+      </div>
+
+      <!-- Apartado de Clientes -->
+      <div id="seccionClientes" class="card" style="max-width: 560px; margin: 0 auto;">
+        <h3 style="margin-top:0;">Consulta tu entrega</h3>
+        <div class="sub">Ingresa el nombre de la foto de entrega (por ejemplo, <code>Dominos 123</code>) para ver el paquete enviado y quién lo dejó.</div>
+        <form onsubmit="consultarCliente(event)" style="margin-top: 10px;">
+          <label for="busquedaCliente">Nombre de la foto</label>
+          <input id="busquedaCliente" required placeholder="ej. Dominos 123" />
+          <button type="submit">Consultar paquete</button>
+        </form>
+        <div id="resultadoCliente" class="hidden" style="margin-top: 18px;"></div>
+      </div>
+
+      <!-- Acceso de personal (Login / Registro con código del admin) -->
+      <div id="seccionPersonal" class="card hidden" style="max-width: 460px; margin: 0 auto;">
+        <div class="tabs">
+          <button id="tabLogin" onclick="cambiarModoAuth('login')">Iniciar sesión</button>
+          <button id="tabReg" class="inactivo" onclick="cambiarModoAuth('registro')">Registrarse</button>
+        </div>
+        <form id="formAuth" onsubmit="enviarAuth(event)">
+          <label for="authUser">Usuario</label>
+          <input id="authUser" required minlength="3" maxlength="32" placeholder="ej. admin o repartidor1" />
+          <label for="authPass">Contraseña (mínimo 8 caracteres)</label>
+          <input id="authPass" type="password" required minlength="8" maxlength="72" placeholder="••••••••" />
+          <div id="campoCodigoReg" class="hidden">
+            <label for="authCodigo">Código de registro (solicitado al administrador)</label>
+            <input id="authCodigo" placeholder="ej. SIG-A1B2-C3D4-E5F6" />
+          </div>
+          <button id="btnAuth" type="submit">Entrar</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Panel autenticado (Repartidores/Usuarios y Administradores) -->
+    <section id="panelApp" class="hidden">
+      <div id="navAdmin" class="tabs hidden" style="max-width: 420px; margin-bottom: 16px;">
+        <button id="btnVistaEntregas" onclick="cambiarVista('entregas')">Entregas</button>
+        <button id="btnVistaUsuarios" class="inactivo" onclick="cambiarVista('usuarios')">Usuarios y Códigos (Admin)</button>
+      </div>
+
+      <div id="avisoRolUsuario" class="card hidden" style="border-color: rgba(56,189,248,0.4);">
+        <strong>Rol usuario:</strong> Puedes subir fotos de entrega y ver todos los paquetes entregados. Editar/renombrar, eliminar evidencias y gestionar usuarios o códigos es exclusivo de los administradores.
+      </div>
+
+      <div id="vistaEntregas">
+        <div id="panelSubir" class="card">
+          <h3 style="margin-top:0;">Subir foto de entrega (optimización automática JPG / PNG → Web)</h3>
+          <form id="formSubir" onsubmit="subirFoto(event)" class="grid">
+            <div>
+              <label for="nombreFoto">Nombre de la foto (para clientes)</label>
+              <input id="nombreFoto" placeholder="ej. Dominos 123" />
+            </div>
+            <div>
+              <label for="codigoPaquete">Código de paquete</label>
+              <input id="codigoPaquete" placeholder="ej. PKG-2026-001" />
+            </div>
+            <div>
+              <label for="archivoFoto">Foto del paquete (.jpg / .png)</label>
+              <input id="archivoFoto" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" required />
+            </div>
+            <div style="display:flex; align-items:flex-end;">
+              <button type="submit">Subir y marcar ENTREGADO</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="row" style="margin-bottom: 12px;">
+            <h3 style="margin:0;">Paquetes entregados (<span id="totalEntregas">0</span>)</h3>
+            <button class="sec" onclick="cargarEntregas()">Actualizar</button>
+          </div>
+          <div id="listaEntregas" class="cards"></div>
+        </div>
+      </div>
+
+      <div id="vistaUsuarios" class="hidden">
+        <!-- Códigos de registro generados por el administrador -->
+        <div class="card">
+          <div class="row">
+            <div>
+              <h3 style="margin:0;">Códigos de registro para nuevos usuarios</h3>
+              <div class="sub">Nadie puede registrarse sin un código de un solo uso generado por un administrador (válido 30 minutos).</div>
+            </div>
+            <button style="width:auto; margin-top:0;" onclick="generarCodigo()">Generar código de registro</button>
+          </div>
+          <div id="ultimoCodigo" class="code-box hidden"></div>
+          <div id="listaCodigos" class="user-list" style="margin-top: 14px;"></div>
+        </div>
+
+        <!-- Gestión de cuentas existentes -->
+        <div class="card">
+          <div class="row" style="margin-bottom: 8px;">
+            <div>
+              <h3 style="margin:0;">Usuarios registrados (<span id="totalUsuarios">0</span>)</h3>
+              <div class="sub">Elimina cuentas que ya no pertenecen a la empresa. Sus registros y fotos de entrega se conservan intactos.</div>
+            </div>
+            <button class="sec" onclick="cargarUsuarios()">Actualizar</button>
+          </div>
+          <div id="listaUsuarios" class="user-list" style="margin-top: 14px;"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let modoAuth = 'login';
+    let sesion = { token: '', usuario: '', rol: '' };
+
+    function mostrarAviso(texto, esError) {
+      const el = document.getElementById('aviso');
+      el.textContent = texto;
+      el.className = 'msg ' + (esError ? 'err' : 'ok');
+    }
+
+    function ocultarAviso() {
+      const el = document.getElementById('aviso');
+      el.className = 'msg';
+    }
+
+    function cambiarSeccionPublica(seccion) {
+      ocultarAviso();
+      const esClientes = seccion === 'clientes';
+      document.getElementById('seccionClientes').classList.toggle('hidden', !esClientes);
+      document.getElementById('seccionPersonal').classList.toggle('hidden', esClientes);
+      document.getElementById('tabClientes').className = esClientes ? '' : 'inactivo';
+      document.getElementById('tabPersonal').className = esClientes ? 'inactivo' : '';
+    }
+
+    function cambiarModoAuth(modo) {
+      modoAuth = modo;
+      const esReg = modo === 'registro';
+      document.getElementById('tabLogin').className = esReg ? 'inactivo' : '';
+      document.getElementById('tabReg').className = esReg ? '' : 'inactivo';
+      document.getElementById('campoCodigoReg').classList.toggle('hidden', !esReg);
+      document.getElementById('authCodigo').required = esReg;
+      document.getElementById('btnAuth').textContent = esReg ? 'Crear cuenta con código' : 'Entrar';
+    }
+
+    async function consultarCliente(ev) {
+      ev.preventDefault();
+      ocultarAviso();
+      const nombre = document.getElementById('busquedaCliente').value.trim();
+      const box = document.getElementById('resultadoCliente');
+      box.classList.add('hidden');
+      box.innerHTML = '';
+
+      try {
+        const res = await fetch('/clientes/consulta?nombre=' + encodeURIComponent(nombre));
+        const data = await res.json();
+        if (!res.ok) {
+          mostrarAviso(data.error || 'No se encontró ninguna entrega con ese nombre.', true);
+          return;
+        }
+        const fotoHTML = data.tiene_foto && data.url_foto
+          ? `<a href="${escapar(data.url_foto)}" target="_blank" rel="noopener noreferrer" style="display:block;width:100%;height:100%;"><img src="${escapar(data.url_foto)}" alt="${escapar(data.nombre)}" /></a>`
+          : 'Entrega registrada sin fotografía física';
+
+        box.innerHTML = `
+          <div class="item">
+            <div class="thumb" style="height:240px;">${fotoHTML}</div>
+            <div class="item-body">
+              <div class="row">
+                <strong>Paquete: ${escapar(data.codigo_paquete || data.nombre)}</strong>
+                <span class="badge badge-ok">${escapar((data.estado_entrega || 'entregado').toUpperCase())}</span>
+              </div>
+              <div>Nombre de la foto: <strong>${escapar(data.nombre)}</strong></div>
+              <div>Entregado por: <strong>${escapar(data.entregado_por)}</strong></div>
+              <div style="color:var(--muted); font-size:0.82rem;">Fecha de entrega: ${escapar(data.fecha_entrega || '-')}</div>
+            </div>
+          </div>
+        `;
+        box.classList.remove('hidden');
+      } catch (e) {
+        mostrarAviso('No se pudo conectar con el servidor.', true);
+      }
+    }
+
+    async function enviarAuth(ev) {
+      ev.preventDefault();
+      const usuario = document.getElementById('authUser').value.trim();
+      const clave = document.getElementById('authPass').value;
+      const codigo = document.getElementById('authCodigo').value.trim();
+      const ruta = modoAuth === 'login' ? '/login' : '/registro';
+      const cuerpo = modoAuth === 'login'
+        ? { usuario, clave }
+        : { usuario, clave, codigo_registro: codigo };
+
+      try {
+        const res = await fetch(ruta, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(cuerpo)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          mostrarAviso(data.error || 'Operación rechazada', true);
+          return;
+        }
+        if (modoAuth === 'registro') {
+          mostrarAviso('Cuenta creada con rol usuario. Ahora inicia sesión.', false);
+          document.getElementById('authCodigo').value = '';
+          cambiarModoAuth('login');
+          return;
+        }
+        sesion = { token: data.token, usuario: data.usuario || usuario, rol: data.rol };
+        mostrarPanel();
+        mostrarAviso('Sesión iniciada correctamente.', false);
+      } catch (e) {
+        mostrarAviso('No se pudo conectar con el servidor.', true);
+      }
+    }
+
+    function mostrarPanel() {
+      const esAdmin = sesion.rol === 'admin';
+      document.getElementById('panelPublico').classList.add('hidden');
+      document.getElementById('panelApp').classList.remove('hidden');
+      document.getElementById('sesionInfo').classList.remove('hidden');
+      document.getElementById('usuarioTxt').textContent = sesion.usuario;
+      document.getElementById('rolBadge').textContent = sesion.rol;
+      document.getElementById('avisoRolUsuario').classList.toggle('hidden', esAdmin);
+      document.getElementById('navAdmin').classList.toggle('hidden', !esAdmin);
+      cambiarVista('entregas');
+    }
+
+    function cambiarVista(vista) {
+      const verUsuarios = vista === 'usuarios' && sesion.rol === 'admin';
+      document.getElementById('vistaEntregas').classList.toggle('hidden', verUsuarios);
+      document.getElementById('vistaUsuarios').classList.toggle('hidden', !verUsuarios);
+      document.getElementById('btnVistaEntregas').className = verUsuarios ? 'inactivo' : '';
+      document.getElementById('btnVistaUsuarios').className = verUsuarios ? '' : 'inactivo';
+      if (verUsuarios) {
+        cargarCodigos();
+        cargarUsuarios();
+      } else {
+        cargarEntregas();
+      }
+    }
+
+    function cerrarSesion() {
+      sesion = { token: '', usuario: '', rol: '' };
+      document.getElementById('panelPublico').classList.remove('hidden');
+      document.getElementById('panelApp').classList.add('hidden');
+      document.getElementById('sesionInfo').classList.add('hidden');
+      document.getElementById('listaEntregas').innerHTML = '';
+      document.getElementById('listaUsuarios').innerHTML = '';
+      document.getElementById('listaCodigos').innerHTML = '';
+      document.getElementById('ultimoCodigo').classList.add('hidden');
+      document.getElementById('navAdmin').classList.add('hidden');
+      document.getElementById('vistaUsuarios').classList.add('hidden');
+      document.getElementById('vistaEntregas').classList.remove('hidden');
+      mostrarAviso('Sesión cerrada.', false);
+    }
+
+    async function subirFoto(ev) {
+      ev.preventDefault();
+      const archivo = document.getElementById('archivoFoto').files[0];
+      if (!archivo) return;
+      const fd = new FormData();
+      fd.append('imagen', archivo);
+      fd.append('nombre', document.getElementById('nombreFoto').value.trim());
+      fd.append('codigo_paquete', document.getElementById('codigoPaquete').value.trim());
+
+      try {
+        const res = await fetch('/imagenes/subir', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + sesion.token },
+          body: fd
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          mostrarAviso(data.error || 'No se pudo subir la imagen', true);
+          return;
+        }
+        const m = data.meta || {};
+        mostrarAviso(
+          `Entrega "${data.nombre}" marcada como ENTREGADO. Optimizado: ${m.peso_original_kb} KB → ${m.peso_web_kb} KB (ahorro ${m.ahorro_porcentaje}%).`,
+          false
+        );
+        document.getElementById('formSubir').reset();
+        cargarEntregas();
+      } catch (e) {
+        mostrarAviso('Error al subir la imagen.', true);
+      }
+    }
+
+    async function cargarEntregas() {
+      const cont = document.getElementById('listaEntregas');
+      cont.innerHTML = '';
+      const res = await fetch('/imagenes', {
+        headers: { 'Authorization': 'Bearer ' + sesion.token }
+      });
+      if (res.status === 401) {
+        cerrarSesion();
+        mostrarAviso('Tu sesión expiró. Inicia sesión nuevamente.', true);
+        return;
+      }
+      const lista = await res.json();
+      document.getElementById('totalEntregas').textContent = lista.length;
+
+      if (!lista.length) {
+        cont.innerHTML = '<div style="color:var(--muted);">Aún no hay entregas registradas.</div>';
+        return;
+      }
+
+      for (const item of lista) {
+        const card = document.createElement('div');
+        card.className = 'item';
+
+        const thumb = document.createElement('div');
+        thumb.className = 'thumb';
+        thumb.textContent = item.meta && item.meta.url_web ? 'Cargando imagen optimizada...' : 'Registro sin archivo físico';
+        card.appendChild(thumb);
+
+        if (item.meta && item.meta.url_web) {
+          cargarMiniaturaProtegida(item.meta.url_web, thumb, item.nombre);
+        }
+
+        const body = document.createElement('div');
+        body.className = 'item-body';
+        const m = item.meta || {};
+        const compTxt = m.peso_original_kb
+          ? `${m.peso_original_kb} KB → ${m.peso_web_kb} KB (${m.ahorro_porcentaje}% menos)`
+          : `${m.peso_mb} MB`;
+
+        body.innerHTML = `
+          <div class="row">
+            <strong>${escapar(item.codigo_paquete || item.id)}</strong>
+            <span class="badge badge-ok">${escapar((item.estado_entrega || 'entregado').toUpperCase())}</span>
+          </div>
+          <div>Foto: <strong>${escapar(item.nombre)}</strong> (${escapar(item.formato)})</div>
+          <div style="color:var(--muted);">Resolución: ${escapar(m.resolucion || '-')} · ${escapar(compTxt)}</div>
+          <div style="color:var(--muted); font-size:0.78rem;">ID: ${escapar(item.id)}${item.subido_por ? ' · Entregado por: ' + escapar(item.subido_por) : ''}</div>
+        `;
+
+        if (sesion.rol === 'admin') {
+          const acciones = document.createElement('div');
+          acciones.className = 'row';
+          acciones.style.marginTop = '6px';
+
+          const btnRen = document.createElement('button');
+          btnRen.className = 'mini';
+          btnRen.textContent = 'Renombrar';
+          btnRen.onclick = () => renombrar(item.id, item.nombre);
+
+          const btnDel = document.createElement('button');
+          btnDel.className = 'danger';
+          btnDel.textContent = 'Eliminar';
+          btnDel.onclick = () => eliminar(item.id);
+
+          acciones.appendChild(btnRen);
+          acciones.appendChild(btnDel);
+          body.appendChild(acciones);
+        }
+
+        card.appendChild(body);
+        cont.appendChild(card);
+      }
+    }
+
+    async function cargarMiniaturaProtegida(urlWeb, contenedor, alt) {
+      try {
+        const r = await fetch(urlWeb, { headers: { 'Authorization': 'Bearer ' + sesion.token } });
+        if (!r.ok) { contenedor.textContent = 'No disponible'; return; }
+        const blob = await r.blob();
+        const objURL = URL.createObjectURL(blob);
+        const enlace = document.createElement('a');
+        enlace.href = objURL;
+        enlace.target = '_blank';
+        enlace.rel = 'noopener noreferrer';
+        enlace.title = 'Abrir imagen optimizada para web';
+        enlace.style.display = 'block';
+        enlace.style.width = '100%';
+        enlace.style.height = '100%';
+        const img = document.createElement('img');
+        img.src = objURL;
+        img.alt = alt;
+        enlace.appendChild(img);
+        contenedor.innerHTML = '';
+        contenedor.appendChild(enlace);
+      } catch {
+        contenedor.textContent = 'Error cargando foto';
+      }
+    }
+
+    async function generarCodigo() {
+      const res = await fetch('/codigos-registro', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + sesion.token }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        mostrarAviso(data.error || 'No se pudo generar el código.', true);
+        return;
+      }
+      const box = document.getElementById('ultimoCodigo');
+      box.innerHTML = `<span>Nuevo código: <strong>${escapar(data.codigo)}</strong></span>`;
+      const btnCopiar = document.createElement('button');
+      btnCopiar.className = 'mini';
+      btnCopiar.textContent = 'Copiar código';
+      btnCopiar.onclick = () => {
+        navigator.clipboard.writeText(data.codigo);
+        mostrarAviso('Código copiado al portapapeles: ' + data.codigo, false);
+      };
+      box.appendChild(btnCopiar);
+      box.classList.remove('hidden');
+      mostrarAviso('Código de registro generado. Compártelo con el nuevo usuario.', false);
+      cargarCodigos();
+    }
+
+    async function cargarCodigos() {
+      const cont = document.getElementById('listaCodigos');
+      cont.innerHTML = '';
+      const res = await fetch('/codigos-registro', {
+        headers: { 'Authorization': 'Bearer ' + sesion.token }
+      });
+      if (!res.ok) return;
+      const lista = await res.json();
+      if (!lista.length) {
+        cont.innerHTML = '<div style="color:var(--muted); font-size:0.88rem;">Aún no has generado códigos de registro.</div>';
+        return;
+      }
+      for (const c of lista) {
+        const fila = document.createElement('div');
+        fila.className = 'user-row';
+        const claseBadge = c.estado === 'activo' ? 'badge-ok' : (c.estado === 'usado' ? 'badge-muted' : 'badge-warn');
+        const detalle = c.usado_por ? ` · usado por ${escapar(c.usado_por)}` : '';
+        const info = document.createElement('div');
+        info.innerHTML = `<code>${escapar(c.codigo)}</code> <span class="badge ${claseBadge}" style="margin-left:6px;">${escapar(c.estado.toUpperCase())}</span><span style="color:var(--muted); font-size:0.82rem;">${detalle}</span>`;
+        fila.appendChild(info);
+
+        if (c.estado === 'activo') {
+          const btnRev = document.createElement('button');
+          btnRev.className = 'danger';
+          btnRev.textContent = 'Revocar';
+          btnRev.onclick = () => revocarCodigo(c.codigo);
+          fila.appendChild(btnRev);
+        }
+        cont.appendChild(fila);
+      }
+    }
+
+    async function revocarCodigo(codigo) {
+      const res = await fetch('/codigos-registro/' + encodeURIComponent(codigo), {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + sesion.token }
+      });
+      if (res.ok) {
+        mostrarAviso('Código revocado: ' + codigo, false);
+        cargarCodigos();
+      }
+    }
+
+    async function cargarUsuarios() {
+      const cont = document.getElementById('listaUsuarios');
+      cont.innerHTML = '';
+      const res = await fetch('/usuarios', {
+        headers: { 'Authorization': 'Bearer ' + sesion.token }
+      });
+      if (res.status === 401) {
+        cerrarSesion();
+        mostrarAviso('Tu sesión expiró. Inicia sesión nuevamente.', true);
+        return;
+      }
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        mostrarAviso(d.error || 'No se pudo cargar la lista de usuarios.', true);
+        return;
+      }
+      const usuarios = await res.json();
+      document.getElementById('totalUsuarios').textContent = usuarios.length;
+
+      for (const u of usuarios) {
+        const fila = document.createElement('div');
+        fila.className = 'user-row';
+
+        const info = document.createElement('div');
+        info.innerHTML = `<strong>${escapar(u.usuario)}</strong> <span class="badge badge-rol" style="margin-left:6px;">${escapar(u.rol)}</span>`;
+        fila.appendChild(info);
+
+        if (u.usuario === sesion.usuario) {
+          const tag = document.createElement('span');
+          tag.style.color = 'var(--muted)';
+          tag.style.fontSize = '0.82rem';
+          tag.textContent = 'Sesión actual';
+          fila.appendChild(tag);
+        } else {
+          const btnDel = document.createElement('button');
+          btnDel.className = 'danger';
+          btnDel.textContent = 'Eliminar usuario';
+          btnDel.onclick = () => eliminarUsuario(u.usuario);
+          fila.appendChild(btnDel);
+        }
+
+        cont.appendChild(fila);
+      }
+    }
+
+    async function eliminarUsuario(nombreUsuario) {
+      if (!confirm(`¿Eliminar al usuario "${nombreUsuario}"?\n\nPerderá el acceso de inmediato, pero todos sus registros y fotos de entrega se conservarán.`)) {
+        return;
+      }
+      const res = await fetch('/usuarios/' + encodeURIComponent(nombreUsuario), {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + sesion.token }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        mostrarAviso(data.error || 'No se pudo eliminar el usuario.', true);
+        return;
+      }
+      mostrarAviso(`Usuario "${nombreUsuario}" eliminado. Sus registros de entrega se conservan intactos.`, false);
+      cargarUsuarios();
+    }
+
+    async function renombrar(id, actual) {
+      const nuevo = prompt('Nuevo nombre del archivo:', actual);
+      if (!nuevo) return;
+      const res = await fetch('/imagenes/' + encodeURIComponent(id), {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + sesion.token
+        },
+        body: JSON.stringify({ nombre: nuevo })
+      });
+      const data = await res.json();
+      if (!res.ok) { mostrarAviso(data.error || 'Error al renombrar', true); return; }
+      mostrarAviso('Imagen renombrada.', false);
+      cargarEntregas();
+    }
+
+    async function eliminar(id) {
+      if (!confirm('¿Eliminar esta evidencia de entrega?')) return;
+      const res = await fetch('/imagenes/' + encodeURIComponent(id), {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + sesion.token }
+      });
+      const data = await res.json();
+      if (!res.ok) { mostrarAviso(data.error || 'Error al eliminar', true); return; }
+      mostrarAviso('Evidencia eliminada.', false);
+      cargarEntregas();
+    }
+
+    function escapar(s) {
+      return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+  </script>
+</body>
+</html>
